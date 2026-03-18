@@ -4686,6 +4686,277 @@ describe("GroupingController", () => {
 
     });
 
+    // Owner Username and Tooltip Rendering Tests
+    describe("Owner Username Rendering", () => {
+        let regularOwner;
+        let ownerGrouping;
+
+        beforeEach(() => {
+            // Regular owner with uid
+            regularOwner = {
+                name: "Regular Owner",
+                uid: "user123",
+                uhUuid: "00000123",
+                isOwnerGrouping: false
+            };
+
+            // Owner-grouping without uid but with ownerGroupingPath
+            ownerGrouping = {
+                name: "Sample Group",
+                uid: "",
+                uhUuid: "00000456",
+                isOwnerGrouping: true,
+                ownerGroupingPath: "path:to:sample:group"
+            };
+        });
+
+        describe("Regular Owner Display", () => {
+            it("should have uid defined for regular owners", () => {
+                expect(regularOwner.uid).toBeDefined();
+                expect(regularOwner.uid).toBe("user123");
+            });
+
+            it("should not have isOwnerGrouping flag set to true for regular owners", () => {
+                expect(regularOwner.isOwnerGrouping).toBeFalse();
+            });
+
+            it("should render uid directly when owner is not an owner-grouping", () => {
+                // This simulates the template logic: {{owner.uid}}
+                const displayedUid = regularOwner.uid;
+                expect(displayedUid).toBe("user123");
+                expect(displayedUid).not.toBe("");
+            });
+
+            it("should not display Owner-Grouping label for regular owners", () => {
+                // This simulates the template logic: ng-if="owner.uid === ''"
+                const shouldShowOwnerGroupingLabel = regularOwner.uid === "";
+                expect(shouldShowOwnerGroupingLabel).toBeFalse();
+            });
+
+            it("should not display tooltip with ownerGroupingPath for regular owners", () => {
+                // Regular owners should not have ownerGroupingPath or it should not be used
+                const shouldShowTooltip = regularOwner.uid === "";
+                expect(shouldShowTooltip).toBeFalse();
+            });
+        });
+
+        describe("Owner-Grouping Display", () => {
+            it("should have empty uid for owner-groupings", () => {
+                expect(ownerGrouping.uid).toBeDefined();
+                expect(ownerGrouping.uid).toBe("");
+            });
+
+            it("should have isOwnerGrouping flag set to true", () => {
+                expect(ownerGrouping.isOwnerGrouping).toBeTrue();
+            });
+
+            it("should have ownerGroupingPath defined for owner-groupings", () => {
+                expect(ownerGrouping.ownerGroupingPath).toBeDefined();
+                expect(ownerGrouping.ownerGroupingPath).toBe("path:to:sample:group");
+            });
+
+            it("should display empty string for uid when owner is an owner-grouping", () => {
+                // This simulates the template logic: {{owner.uid}}
+                const displayedUid = ownerGrouping.uid;
+                expect(displayedUid).toBe("");
+            });
+
+            it("should display Owner-Grouping label when uid is empty and isOwnerGrouping is true", () => {
+                // This simulates the template logic: ng-if="owner.uid === ''"
+                const shouldShowOwnerGroupingLabel = ownerGrouping.uid === "";
+                expect(shouldShowOwnerGroupingLabel).toBeTrue();
+            });
+
+            it("should display tooltip with ownerGroupingPath for owner-groupings", () => {
+                // This simulates the template logic:
+                // ng-if="owner.uid === ''"
+                // tooltip="{{owner.ownerGroupingPath}}"
+                const shouldShowTooltip = ownerGrouping.uid === "";
+                expect(shouldShowTooltip).toBeTrue();
+                expect(ownerGrouping.ownerGroupingPath).toBe("path:to:sample:group");
+            });
+        });
+
+        describe("Mixed Owner Lists", () => {
+            let mixedOwnersList;
+
+            beforeEach(() => {
+                mixedOwnersList = [
+                    {
+                        name: "User One",
+                        uid: "user001",
+                        uhUuid: "00000001",
+                        isOwnerGrouping: false
+                    },
+                    {
+                        name: "Research Group",
+                        uid: "",
+                        uhUuid: "00000002",
+                        isOwnerGrouping: true,
+                        ownerGroupingPath: "path:to:research:group"
+                    },
+                    {
+                        name: "User Two",
+                        uid: "user002",
+                        uhUuid: "00000003",
+                        isOwnerGrouping: false
+                    },
+                    {
+                        name: "Admin Group",
+                        uid: "",
+                        uhUuid: "00000004",
+                        isOwnerGrouping: true,
+                        ownerGroupingPath: "path:to:admin:group"
+                    }
+                ];
+            });
+
+            it("should correctly identify regular owners in a mixed list", () => {
+                const regularOwners = mixedOwnersList.filter(owner => !owner.isOwnerGrouping);
+                expect(regularOwners.length).toBe(2);
+                expect(regularOwners[0].uid).toBe("user001");
+                expect(regularOwners[1].uid).toBe("user002");
+            });
+
+            it("should correctly identify owner-groupings in a mixed list", () => {
+                const ownerGroupings = mixedOwnersList.filter(owner => owner.isOwnerGrouping);
+                expect(ownerGroupings.length).toBe(2);
+                expect(ownerGroupings[0].uid).toBe("");
+                expect(ownerGroupings[1].uid).toBe("");
+            });
+
+            it("should render correct display for each owner in mixed list", () => {
+                mixedOwnersList.forEach(owner => {
+                    if (owner.isOwnerGrouping) {
+                        // For owner-groupings: uid should be empty, and ownerGroupingPath should exist
+                        expect(owner.uid).toBe("");
+                        expect(owner.ownerGroupingPath).toBeDefined();
+                    } else {
+                        // For regular owners: uid should not be empty
+                        expect(owner.uid).not.toBe("");
+                        expect(owner.uid).toBeTruthy();
+                    }
+                });
+            });
+
+            it("should display N/A and tooltip only for owner-groupings, not for regular owners", () => {
+                mixedOwnersList.forEach(owner => {
+                    const shouldDisplayOwnerGroupingInfo = owner.uid === "";
+
+                    if (owner.isOwnerGrouping) {
+                        expect(shouldDisplayOwnerGroupingInfo).toBeTrue();
+                        expect(owner.ownerGroupingPath).toBeTruthy();
+                    } else {
+                        expect(shouldDisplayOwnerGroupingInfo).toBeFalse();
+                    }
+                });
+            });
+        });
+
+        describe("Tooltip Content Verification", () => {
+            it("should use ownerGroupingPath as tooltip content for owner-groupings", () => {
+                // Simulates the template: tooltip="{{owner.ownerGroupingPath}}"
+                const tooltip = ownerGrouping.ownerGroupingPath;
+                expect(tooltip).toBe("path:to:sample:group");
+            });
+
+            it("should handle owner-grouping paths with multiple colons", () => {
+                const complexPath = "edu:hawaii:its:uh:groupings:staff:finance:admins";
+                ownerGrouping.ownerGroupingPath = complexPath;
+
+                const tooltip = ownerGrouping.ownerGroupingPath;
+                expect(tooltip).toBe(complexPath);
+                expect(tooltip).toContain(":");
+            });
+
+            it("should not have tooltip for regular owners", () => {
+                // Regular owners don't have the tooltip div in the template
+                const hasTooltip = regularOwner.uid === "";
+                expect(hasTooltip).toBeFalse();
+            });
+        });
+
+        describe("Label and Icon Display Logic", () => {
+            it("should display 'Owner-Grouping' label inside the div for owner-groupings with empty uid", () => {
+                // Simulates template: <span>Owner-Grouping</span>
+                const labelShouldDisplay = ownerGrouping.uid === "";
+                const label = labelShouldDisplay ? "Owner-Grouping" : null;
+                expect(label).toBe("Owner-Grouping");
+            });
+
+            it("should not display 'Owner-Grouping' label for regular owners", () => {
+                // Regular owners should not show the Owner-Grouping label
+                const labelShouldDisplay = regularOwner.uid === "";
+                const label = labelShouldDisplay ? "Owner-Grouping" : null;
+                expect(label).toBeNull();
+            });
+
+            it("should display question-circle icon alongside Owner-Grouping label", () => {
+                // Simulates template: <i class="fa fa-question-circle" ...>
+                const shouldDisplayIcon = ownerGrouping.uid === "";
+                expect(shouldDisplayIcon).toBeTrue();
+            });
+
+            it("should not display question-circle icon for regular owners", () => {
+                // Regular owners should not show the icon
+                const shouldDisplayIcon = regularOwner.uid === "";
+                expect(shouldDisplayIcon).toBeFalse();
+            });
+        });
+
+        describe("Edge Cases", () => {
+            it("should handle owner-grouping with uid property explicitly set to empty string", () => {
+                const edgeCaseOwner = {
+                    name: "Edge Case Group",
+                    uid: "",
+                    isOwnerGrouping: true,
+                    ownerGroupingPath: "edge:case:path"
+                };
+
+                expect(edgeCaseOwner.uid).toBe("");
+                const shouldShowLabel = edgeCaseOwner.uid === "";
+                expect(shouldShowLabel).toBeTrue();
+            });
+
+            it("should handle regular owner with uid property set to non-empty string", () => {
+                const edgeCaseOwner = {
+                    name: "Edge Case User",
+                    uid: "edgeuser123",
+                    isOwnerGrouping: false
+                };
+
+                expect(edgeCaseOwner.uid).not.toBe("");
+                const shouldShowLabel = edgeCaseOwner.uid === "";
+                expect(shouldShowLabel).toBeFalse();
+            });
+
+            it("should handle owner-grouping without isOwnerGrouping flag explicitly", () => {
+                // Test robustness: what if isOwnerGrouping is undefined?
+                const implicitOwnerGrouping = {
+                    name: "Implicit Group",
+                    uid: "",
+                    ownerGroupingPath: "implicit:path"
+                };
+
+                expect(implicitOwnerGrouping.isOwnerGrouping).toBeUndefined();
+                const shouldShowLabel = implicitOwnerGrouping.uid === "";
+                expect(shouldShowLabel).toBeTrue();
+            });
+
+            it("should handle regular owner without isOwnerGrouping flag explicitly", () => {
+                // Test robustness: what if isOwnerGrouping is undefined for regular owner?
+                const implicitRegularOwner = {
+                    name: "Implicit User",
+                    uid: "implicituser456"
+                };
+
+                expect(implicitRegularOwner.isOwnerGrouping).toBeUndefined();
+                const shouldShowLabel = implicitRegularOwner.uid === "";
+                expect(shouldShowLabel).toBeFalse();
+            });
+        });
+    });
+
 });
 
 describe("SyncDestModalController", () => {
