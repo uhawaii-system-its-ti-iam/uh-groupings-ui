@@ -108,10 +108,9 @@
                     <td class="overflow-auto py-1">
                         {{owner.uid}}
                         <div ng-if="owner.uid === ''">
-                            <span>N/A</span>
+                            <span>Owner-Grouping</span>
                             <i class="fa fa-question-circle" aria-hidden="true" role="button"
-                               tooltip data-placement="right"
-                               th:title="#{screen.message.common.tooltip.uid.notApplicable}">
+                               tooltip="{{owner.ownerGroupingPath}}" placement="right">
                             </i>
                         </div>
                     </td>
