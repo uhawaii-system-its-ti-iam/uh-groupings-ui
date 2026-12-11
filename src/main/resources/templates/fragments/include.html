@@ -17,7 +17,7 @@
                 <input class="form-control" placeholder="Filter Members..." type="text"
                        title="Filter Members" tabindex="-1"
                        ng-model="includeQuery"
-                       ng-change="filter(groupingInclude, 'pagedItemsInclude', 'currentPageInclude', includeQuery, true)"/>
+                       ng-change="filter(groupingInclude, 'pagedItemsInclude', 'currentPageInclude', includeQuery, true);newPage('Include')"/>
             </div>
         </div>
 
@@ -41,26 +41,26 @@
                         </i>
                     </th>
                     <th scope="col" role="columnheader"
-                        ng-click="sortBy('groupingInclude', 'pagedItemsInclude', 'name')">
+                        ng-click="sortBy('groupingInclude', 'pagedItemsInclude', 'name');newPage('Include')">
                         Name
                         <i class="fa sort-icon"
                            ng-show="columnSort.groupingInclude.property === 'name' || !columnSort.groupingInclude"
                            ng-class="{ reverse: columnSort.groupingInclude.reverse }"></i>
                     </th>
                     <th scope="col" role="columnheader"
-                        ng-click="sortBy('groupingInclude', 'pagedItemsInclude', 'uhUuid')">
+                        ng-click="sortBy('groupingInclude', 'pagedItemsInclude', 'uhUuid');newPage('Include')">
                         UH Number
                         <i class="fa sort-icon" ng-show="columnSort.groupingInclude.property === 'uhUuid'"
                            ng-class="{ reverse: columnSort.groupingInclude.reverse }"></i>
                     </th>
                     <th scope="col" role="columnheader"
-                        ng-click="sortBy('groupingInclude', 'pagedItemsInclude', 'uid')">
+                        ng-click="sortBy('groupingInclude', 'pagedItemsInclude', 'uid');newPage('Include')">
                         UH Username
                         <i class="fa sort-icon" ng-show="columnSort.groupingInclude.property === 'uid'"
                            ng-class="{ reverse: columnSort.groupingInclude.reverse }"></i>
                     </th>
                     <th scope="col" role="columnheader"
-                        ng-click="sortBy('groupingInclude', 'pagedItemsInclude', 'inBasis')">
+                        ng-click="sortBy('groupingInclude', 'pagedItemsInclude', 'inBasis');newPage('Include')">
                         Basis?
                         <i class="fa sort-icon" ng-show="columnSort.groupingInclude.property === 'inBasis'"
                            ng-class="{ reverse: columnSort.groupingInclude.reverse }"></i>

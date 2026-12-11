@@ -1576,6 +1576,10 @@
                 );
             }
 
+            // The selected members are gone, so clear the Select All checkbox and every member's checkbox.
+            // Reset after the modal message is built, since resetFields() clears the grouping name it uses.
+            $scope.resetFields();
+
             // On pressing "Ok" in the Dynamic modal, reload the grouping
             $scope.dynamicModal.result.finally(() => {
                 $scope.loading = true;
@@ -2443,22 +2447,13 @@
          * @param {Object} groupingMembers - An object containing information about the group and pagination.
          *                       {Object} allMembers - The array of all members in the group.
          *                       {Object} membersOnPage - The array of members on the current page.
-         * @returns {boolean} - Reflects if the "Select All" checkbox should be checked.
+         * @returns {boolean} - Reflects if the "Select All" checkbox should be checked: true only when the page has
+         *                      members and every one of them is checked. A member without a checkbox entry is unchecked.
          */
         $scope.checkMainSelectAllCheckbox = (groupingMembers) => {
-            $scope.checkPage = true;
-
-            if (groupingMembers.membersOnPage.length === 0) {
-                return $scope.checkPage;
-            }
-
-            for (let member of groupingMembers.membersOnPage) {
-                // If any checkbox is unchecked, then the main "Select All" checkbox should be unchecked
-                if ($scope.membersInCheckboxList[member.uhUuid] === false) {
-                    $scope.checkPage = false;
-                    break;
-                }
-            }
+            const membersOnPage = groupingMembers.membersOnPage ?? [];
+            $scope.checkPage = membersOnPage.length > 0
+                && membersOnPage.every((member) => $scope.membersInCheckboxList[member.uhUuid] === true);
             return $scope.checkPage;
         };
 

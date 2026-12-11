@@ -4381,7 +4381,8 @@ describe("GroupingController", () => {
 
     describe("toggleSelectAllCheckbox", () => {
         beforeEach(() => {
-            scope.membersInCheckboxList = scope.pagedItemsInclude;
+            scope.currentPageInclude = 0;
+            scope.membersInCheckboxList = {};
         });
 
         it("should call assignListToGroup", () => {
@@ -4390,39 +4391,26 @@ describe("GroupingController", () => {
             expect(scope.assignListToGroup).toHaveBeenCalled();
         });
 
-        it("should check the Select All checkbox", () => {
+        it("should check the Select All checkbox and every checkbox on the page", () => {
             scope.pageSelected = false;
             scope.toggleSelectAllCheckbox("Include");
-            expect(scope.pageSelected = true);
+            expect(scope.pageSelected).toBeTrue();
+            expect(scope.membersInCheckboxList).toEqual({ "00000001": true, "00000002": true, "00000003": true });
         });
 
-        it("should uncheck the Select All checkbox", () => {
-            scope.pageSelected = false;
-            scope.toggleSelectAllCheckbox("Include");
-            expect(scope.pageSelected = true);
-        });
-
-        it("should check all checkboxes", () => {
-            scope.pageSelected = false;
-            scope.toggleSelectAllCheckbox("Include");
-            for (let i in scope.membersInCheckboxList[0]) {
-                if (scope.membersInCheckboxList[0].length !== 0) {
-                    const memberUuid = scope.pagedItemsInclude[0][Number(i)].uhUuid;
-                    expect(scope.membersInCheckboxList[String(memberUuid)]).toEqual(true);
-                }
-            }
-        });
-
-        it("should uncheck all checkboxes", () => {
+        it("should uncheck the Select All checkbox and every checkbox on the page", () => {
             scope.pageSelected = true;
+            scope.membersInCheckboxList = { "00000001": true, "00000002": true, "00000003": true };
             scope.toggleSelectAllCheckbox("Include");
-            for (let i in scope.membersInCheckboxList[0]) {
-                if (scope.membersInCheckboxList[0].length !== 0) {
-                    const memberUuid = scope.pagedItemsInclude[0][Number(i)].uhUuid;
-                    expect(scope.membersInCheckboxList[String(memberUuid)]).toEqual(false);
-                }
-            }
             expect(scope.pageSelected).toBeFalse();
+            expect(scope.membersInCheckboxList).toEqual({ "00000001": false, "00000002": false, "00000003": false });
+        });
+
+        it("should only change the checkboxes of the members on the current page", () => {
+            scope.pageSelected = false;
+            scope.membersInCheckboxList = { "00000009": true };
+            scope.toggleSelectAllCheckbox("Include");
+            expect(scope.membersInCheckboxList["00000009"]).toBeTrue();
         });
 
         it("should change paginationPageChange from true to false", () => {
@@ -4435,8 +4423,30 @@ describe("GroupingController", () => {
     describe("toggleSingleCheckbox", () => {
         let testUser;
         beforeEach(() => {
-            scope.membersInCheckboxList = scope.pagedItemsInclude;
-            testUser = scope.membersInCheckboxList[0][0];
+            scope.currentPageInclude = 0;
+            scope.membersInCheckboxList = {};
+            testUser = scope.pagedItemsInclude[0][0];
+        });
+
+        it("should check the Select All checkbox when the last unchecked member on the page is checked", () => {
+            scope.membersInCheckboxList = { "00000001": false, "00000002": true, "00000003": true };
+            scope.pageSelected = false;
+            scope.toggleSingleCheckbox("Include", testUser);
+            expect(scope.pageSelected).toBeTrue();
+        });
+
+        it("should uncheck the Select All checkbox when a member on a fully checked page is unchecked", () => {
+            scope.membersInCheckboxList = { "00000001": true, "00000002": true, "00000003": true };
+            scope.pageSelected = true;
+            scope.toggleSingleCheckbox("Include", testUser);
+            expect(scope.pageSelected).toBeFalse();
+        });
+
+        it("should not check the Select All checkbox when the other members on the page have no checkbox yet", () => {
+            scope.pageSelected = false;
+            scope.toggleSingleCheckbox("Include", testUser);
+            expect(scope.membersInCheckboxList[testUser.uhUuid]).toBeTrue();
+            expect(scope.pageSelected).toBeFalse();
         });
 
         it("should call assignListToGroup", () => {
@@ -4515,31 +4525,160 @@ describe("GroupingController", () => {
             scope.newPage("Include");
             expect(scope.pageSelected).toBeFalse();
         });
+
+        it("should uncheck the Select All checkbox when a member on the page has no checkbox yet", () => {
+            scope.membersInCheckboxList = {
+                "00000001": true,
+                "00000002": true,
+            };
+            scope.pageSelected = true;
+            scope.newPage("Include");
+            expect(scope.pageSelected).toBeFalse();
+        });
+
+        it("should uncheck the Select All checkbox when the list is empty", () => {
+            scope.groupingInclude = [];
+            scope.pagedItemsInclude = scope.groupToPages(scope.groupingInclude);
+            scope.currentPageInclude = 0;
+            scope.pageSelected = true;
+            scope.newPage("Include");
+            expect(scope.pageSelected).toBeFalse();
+        });
     });
 
     describe("checkMainSelectAllCheckbox", () => {
+        let testGroupingMembers;
         beforeEach(() => {
-            scope.testGroupingMembers = {
+            scope.membersInCheckboxList = { "00000001": true, "00000002": true, "00000003": true };
+            testGroupingMembers = {
                 allMembers: scope.groupingInclude,
-                membersOnPage: scope.pagedItemsInclude[scope.currentPageInclude]
+                membersOnPage: scope.pagedItemsInclude[0]
             };
         });
 
-        it("should return true", () => {
-            scope.testGroupingMembers.membersOnPage = [];
-            const testCheck = scope.checkMainSelectAllCheckbox(scope.testGroupingMembers);
-            expect(testCheck).toBeTrue();
+        it("should return false when the page has no members", () => {
+            testGroupingMembers.membersOnPage = [];
+            expect(scope.checkMainSelectAllCheckbox(testGroupingMembers)).toBeFalse();
         });
 
-        it("should uncheck the Select All checkbox if there are any unchecked checkboxes", () => {
-            scope.membersInCheckboxList[scope.testGroupingMembers.membersOnPage[2].uhUuid] = false;
-            const testCheck = scope.checkMainSelectAllCheckbox(scope.testGroupingMembers);
-            expect(testCheck).toBeFalse();
+        it("should return false when there is no page", () => {
+            testGroupingMembers.membersOnPage = undefined;
+            expect(scope.checkMainSelectAllCheckbox(testGroupingMembers)).toBeFalse();
         });
 
-        it("should check the Select All checkbox if all checkboxes are checked", () => {
-            const testCheck = scope.checkMainSelectAllCheckbox(scope.testGroupingMembers);
-            expect(testCheck).toBeTrue();
+        it("should return false if any checkbox on the page is unchecked", () => {
+            scope.membersInCheckboxList["00000003"] = false;
+            expect(scope.checkMainSelectAllCheckbox(testGroupingMembers)).toBeFalse();
+        });
+
+        it("should return false if a member on the page has no checkbox yet", () => {
+            delete scope.membersInCheckboxList["00000003"];
+            expect(scope.checkMainSelectAllCheckbox(testGroupingMembers)).toBeFalse();
+        });
+
+        it("should return true if every checkbox on the page is checked", () => {
+            expect(scope.checkMainSelectAllCheckbox(testGroupingMembers)).toBeTrue();
+        });
+
+        it("should ignore the checkboxes of members on other pages", () => {
+            scope.membersInCheckboxList["00000009"] = false;
+            expect(scope.checkMainSelectAllCheckbox(testGroupingMembers)).toBeTrue();
+        });
+    });
+
+    describe("Select All checkbox after removing members", () => {
+        let closeDynamicModal;
+        const allUnchecked = { "00000001": false, "00000002": false, "00000003": false };
+
+        beforeEach(() => {
+            scope.currentPageInclude = 0;
+            scope.currentPageExclude = 0;
+            scope.pagedItemsExclude = scope.groupToPages(scope.groupingExclude);
+            scope.membersInCheckboxList = {};
+            scope.manageMembers = "";
+            scope.multiRemoveResults = [];
+            scope.isOwnerGrouping = false;
+            // Confirm the remove modal as soon as it opens
+            spyOn(uibModal, "open").and.returnValue({ result: { then: (onConfirm) => onConfirm() } });
+            spyOn(scope, "displayDynamicModal").and.callFake(() => {
+                scope.dynamicModal = { result: { finally: (onClose) => closeDynamicModal = onClose } };
+            });
+            spyOn(scope, "getGroupingInformation");
+        });
+
+        const succeed = (path, members, onSuccess) => onSuccess();
+
+        it("should uncheck the Select All checkbox and every checkbox once a page of Include members is removed", () => {
+            spyOn(gs, "removeIncludeMembers").and.callFake(succeed);
+            scope.toggleSelectAllCheckbox("Include");
+            expect(scope.pageSelected).toBeTrue();
+
+            scope.removeMembers("Include");
+            expect(gs.removeIncludeMembers).toHaveBeenCalledWith(scope.selectedGrouping.path,
+                ["00000001", "00000002", "00000003"], jasmine.any(Function), jasmine.any(Function));
+            expect(scope.pageSelected).toBeFalse();
+            expect(scope.membersInCheckboxList).toEqual(allUnchecked);
+        });
+
+        it("should uncheck the Select All checkbox and every checkbox once a page of Exclude members is removed", () => {
+            spyOn(gs, "removeExcludeMembers").and.callFake(succeed);
+            scope.toggleSelectAllCheckbox("Exclude");
+            expect(scope.pageSelected).toBeTrue();
+
+            scope.removeMembers("Exclude");
+            expect(gs.removeExcludeMembers).toHaveBeenCalled();
+            expect(scope.pageSelected).toBeFalse();
+            expect(_.every(scope.membersInCheckboxList, (checked) => checked === false)).toBeTrue();
+        });
+
+        it("should show the members unchecked when they are added back after the grouping reloads", () => {
+            spyOn(gs, "removeIncludeMembers").and.callFake(succeed);
+            scope.toggleSelectAllCheckbox("Include");
+            scope.removeMembers("Include");
+
+            closeDynamicModal();
+            expect(scope.getGroupingInformation).toHaveBeenCalled();
+            // The same members are imported again and the page is shown
+            scope.newPage("Include");
+            expect(scope.pageSelected).toBeFalse();
+            expect(scope.membersInCheckboxList).toEqual(allUnchecked);
+        });
+
+        it("should uncheck the Select All checkbox once a checked member is removed by itself", () => {
+            spyOn(gs, "removeIncludeMembers").and.callFake(succeed);
+            scope.toggleSelectAllCheckbox("Include");
+
+            scope.displayRemoveModal({ membersToRemove: ["00000001"], listName: "Include" });
+            expect(gs.removeIncludeMembers).toHaveBeenCalled();
+            expect(scope.pageSelected).toBeFalse();
+            expect(scope.membersInCheckboxList).toEqual(allUnchecked);
+        });
+
+        it("should name the removed owner-grouping in the confirmation before the fields are reset", () => {
+            spyOn(gs, "removeOwnerGroupings").and.callFake(succeed);
+            scope.groupingOwners = [
+                { name: "iamtst01", uid: "iamtst01", uhUuid: "iamtst01" },
+                { name: "testOwnerGrouping", ownerGroupingPath: "test-owner-path" }
+            ];
+
+            scope.removeOwnerGroupingWithTrashcan("test-owner-path", "testOwnerGrouping");
+            expect(gs.removeOwnerGroupings).toHaveBeenCalled();
+            expect(scope.displayDynamicModal).toHaveBeenCalledWith(
+                "Remove Owner-Grouping",
+                "testOwnerGrouping has been successfully removed from the owners list."
+            );
+            expect(scope.groupingName).toEqual("");
+        });
+
+        it("should keep the selection when the remove fails, so it can be tried again", () => {
+            spyOn(gs, "removeIncludeMembers").and.callFake((path, members, onSuccess, onError) => onError({ status: 500 }));
+            spyOn(scope, "displayApiErrorModal");
+            scope.toggleSelectAllCheckbox("Include");
+
+            scope.removeMembers("Include");
+            expect(scope.displayApiErrorModal).toHaveBeenCalled();
+            expect(scope.pageSelected).toBeTrue();
+            expect(scope.membersInCheckboxList).toEqual({ "00000001": true, "00000002": true, "00000003": true });
         });
     });
 
