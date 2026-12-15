@@ -141,8 +141,8 @@ public class HttpRequestServiceTest {
                 httpRequestService.resolveApiUri(apiBase + "/members").toString());
         assertEquals(apiBase + "/members",
                 httpRequestService.resolveApiUri("/members").toString());
-        assertEquals(apiBase + "/groupings/group?page=1&size=2",
-                httpRequestService.resolveApiUri(apiBase + "/groupings/group?page=1&size=2").toString());
+        assertEquals(apiBase + "/groupings/group?pageNumber=1&pageSize=2",
+                httpRequestService.resolveApiUri(apiBase + "/groupings/group?pageNumber=1&pageSize=2").toString());
     }
 
     @Test
@@ -212,8 +212,8 @@ public class HttpRequestServiceTest {
         assertEquals(normalizedBase + "/members", service.resolveApiUri("/members").toString());
         assertEquals(normalizedBase + "/members",
                 service.resolveApiUri(normalizedBase + "/members").toString());
-        assertEquals(normalizedBase + "/?page=1",
-                service.resolveApiUri(normalizedBase + "?page=1").toString());
+        assertEquals(normalizedBase + "/?pageNumber=1",
+                service.resolveApiUri(normalizedBase + "?pageNumber=1").toString());
         assertThrows(IllegalArgumentException.class,
                 () -> service.resolveApiUri(normalizedBase + "x/members"));
         assertThrows(IllegalArgumentException.class,

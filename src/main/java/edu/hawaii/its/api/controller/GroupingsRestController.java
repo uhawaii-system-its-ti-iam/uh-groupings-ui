@@ -103,19 +103,20 @@ public class GroupingsRestController {
 
     @GetMapping(value = "/groupings")
     public ResponseEntity<String> allGroupings(
-            @RequestParam(defaultValue = "1") Integer page,
-            @RequestParam(defaultValue = "20") Integer size,
+            @RequestParam(defaultValue = "1") Integer pageNumber,
+            @RequestParam(defaultValue = "20") Integer pageSize,
             @RequestParam(required = false) String search) {
-        if (page < 1 || size < 1 || size > 100) {
+        if (pageNumber < 1 || pageSize < 1 || pageSize > 100) {
             return ResponseEntity.badRequest().build();
         }
         String currentUid = userContextService.getCurrentUid();
-        logger.info(String.format("Entered REST allGroupings - currentUid: %s, page: %d, size: %d", currentUid, page,
-                size));
+        logger.info(String.format("Entered REST allGroupings - currentUid: %s, pageNumber: %d, pageSize: %d",
+                currentUid, pageNumber, pageSize));
+        // The v2.1 GET /groupings endpoint still uses page and size.
         UriComponentsBuilder uriBuilder = UriComponentsBuilder
                 .fromUriString(API_2_1_BASE + "/groupings")
-                .queryParam("page", page)
-                .queryParam("size", size);
+                .queryParam("page", pageNumber)
+                .queryParam("size", pageSize);
         if (search != null && !search.isBlank()) {
             uriBuilder.queryParam("search", search.trim());
         }
@@ -794,8 +795,8 @@ public class GroupingsRestController {
     public Map<String, String> mapGroupingParameters(Integer pageNumber, Integer pageSize, String sortBy,
             Boolean isAscending) {
         Map<String, String> params = new HashMap<>();
-        params.put("page", Integer.toString(pageNumber));
-        params.put("size", Integer.toString(pageSize));
+        params.put("pageNumber", Integer.toString(pageNumber));
+        params.put("pageSize", Integer.toString(pageSize));
         params.put("sortBy", sortBy);
         params.put("isAscending", Boolean.toString(isAscending));
         return params;

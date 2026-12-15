@@ -34,6 +34,7 @@ import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -47,6 +48,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.web.context.WebApplicationContext;
+import org.springframework.web.util.UriComponentsBuilder;
 
 import edu.hawaii.its.api.service.HttpRequestService;
 import edu.hawaii.its.groupings.configuration.Realm;
@@ -164,8 +166,8 @@ public class GroupingsRestControllerTest {
                 .willReturn(new ResponseEntity(HttpStatus.OK));
 
         assertNotNull(mockMvc.perform(get(uri)
-                        .param("page", "2")
-                        .param("size", "20")
+                        .param("pageNumber", "2")
+                        .param("pageSize", "20")
                         .param("search", "test")
                         .with(csrf()))
                 .andExpect(status().isOk())
@@ -193,8 +195,8 @@ public class GroupingsRestControllerTest {
     @WithMockUhUser(uid = "admin")
     public void allGroupingsRejectsInvalidPagination() throws Exception {
         mockMvc.perform(get(REST_CONTROLLER_BASE + "groupings")
-                        .param("page", "0")
-                        .param("size", "101")
+                        .param("pageNumber", "0")
+                        .param("pageSize", "101")
                         .with(csrf()))
                 .andExpect(status().isBadRequest());
 
@@ -813,8 +815,12 @@ public class GroupingsRestControllerTest {
                 .andExpect(status().isOk())
                 .andReturn());
 
-        verify(httpRequestService, times(1))
-                .makeApiRequestWithBody(anyString(), eq(groupPaths), eq(HttpMethod.POST));
+        ArgumentCaptor<String> apiUri = ArgumentCaptor.forClass(String.class);
+        verify(httpRequestService).makeApiRequestWithBody(apiUri.capture(), eq(groupPaths), eq(HttpMethod.POST));
+        var request = UriComponentsBuilder.fromUriString(apiUri.getValue()).build();
+        assertTrue(apiUri.getValue().startsWith(API_2_1_BASE + "/groupings/group?"));
+        assertEquals(Map.of("pageNumber", List.of("2"), "pageSize", List.of("700"),
+                "sortBy", List.of("name"), "isAscending", List.of("true")), request.getQueryParams());
     }
 
     @Test
@@ -835,8 +841,8 @@ public class GroupingsRestControllerTest {
 
     @Test
     @WithMockUhUser
-    public void getGroupingLegacyPageAndSizeParamsRejectedTest() throws Exception {
-        String uri = REST_CONTROLLER_BASE + "groupings/group?page=2&size=700&sortBy=name&isAscending=true";
+    public void getGroupingMissingPageSizeParamTest() throws Exception {
+        String uri = REST_CONTROLLER_BASE + "groupings/group?pageNumber=2&sortBy=name&isAscending=true";
         List<String> groupPaths = List.of(GROUPING);
 
         mockMvc.perform(post(uri).with(csrf())
@@ -1138,10 +1144,10 @@ public class GroupingsRestControllerTest {
     public void mapGroupingParametersTest() {
         Map<String, String> params = groupingsRestController.mapGroupingParameters(1, 2, "name", true);
         assertEquals(4, params.size());
-        assertTrue(params.containsKey("page"));
-        assertEquals("1", params.get("page"));
-        assertTrue(params.containsKey("size"));
-        assertEquals("2", params.get("size"));
+        assertTrue(params.containsKey("pageNumber"));
+        assertEquals("1", params.get("pageNumber"));
+        assertTrue(params.containsKey("pageSize"));
+        assertEquals("2", params.get("pageSize"));
         assertTrue(params.containsKey("sortBy"));
         assertEquals("name", params.get("sortBy"));
         assertTrue(params.containsKey("isAscending"));
@@ -1153,8 +1159,8 @@ public class GroupingsRestControllerTest {
         Map<String, String> params = groupingsRestController.mapGroupingParameters(1, 2, "name", true);
         String uriTemplate = groupingsRestController.buildUriWithParams(API_2_1_BASE, params);
         assertNotNull(uriTemplate);
-        String expectedResult = API_2_1_BASE + "?size=2&sortBy=name&page=1&isAscending=true";
-        assertEquals(expectedResult, uriTemplate);
+        assertTrue(uriTemplate.startsWith(API_2_1_BASE + "?"));
+        assertEquals(params, UriComponentsBuilder.fromUriString(uriTemplate).build().getQueryParams().toSingleValueMap());
     }
 
     @Test

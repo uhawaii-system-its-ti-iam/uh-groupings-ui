@@ -124,8 +124,8 @@
             /**
              * Get a list of all groupings.
              */
-            getAllGroupings(page, size, search, onSuccess, onError) {
-                let endpoint = BASE_URL + "groupings?page=" + page + "&size=" + size;
+            getAllGroupings(pageNumber, pageSize, search, onSuccess, onError) {
+                let endpoint = BASE_URL + "groupings?pageNumber=" + pageNumber + "&pageSize=" + pageSize;
                 if (search) {
                     endpoint += "&search=" + encodeURIComponent(search);
                 }
