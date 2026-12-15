@@ -75,7 +75,7 @@ describe("GroupingsService", () => {
             expect(gs.encodeParameterizedQueryString).toHaveBeenCalled();
         });
 
-        it("should send pageNumber/pageSize (not page/size) in the query string", () => {
+        it("should send pageNumber and pageSize in the query string", () => {
             gs.getGrouping(groupingPath, pageNumber, pageSize, sortBy, isAscending, onSuccess, onError);
             httpBackend.expectPOST(BASE_URL + "groupings/group?"
                 + "pageNumber=" + pageNumber
@@ -172,7 +172,7 @@ describe("GroupingsService", () => {
 
         it("should use the correct path", () => {
             gs.getAllGroupings(2, 20, "test", onSuccess, onError);
-            httpBackend.expectGET(BASE_URL + "groupings?page=2&size=20&search=test").respond(200);
+            httpBackend.expectGET(BASE_URL + "groupings?pageNumber=2&pageSize=20&search=test").respond(200);
             expect(httpBackend.flush).not.toThrow();
         });
     });
@@ -749,13 +749,13 @@ describe("GroupingsService", () => {
     describe("encodeParameterizedQueryString", () => {
         it("should encode a parameterized query string", () => {
             let params = {
-                "page": 1,
-                "size": 2,
+                "pageNumber": 1,
+                "pageSize": 2,
                 "sortBy": "name",
                 "isAscending": true
             };
             let result = gs.encodeParameterizedQueryString(params);
-            expect(result).toEqual("page=1&size=2&sortBy=name&isAscending=true");
+            expect(result).toEqual("pageNumber=1&pageSize=2&sortBy=name&isAscending=true");
         });
     });
 

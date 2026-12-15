@@ -39,6 +39,7 @@
             <th th:utext="#{screen.message.modal.add.inBasis}"></th>
             <td class="font-weight-normal modal-attributes">
                 {{ inBasis }}
+                <span class="fa fa-info-circle clickable" ng-if="inBasis === 'Yes' && listName === 'Include'"
                       tooltip
                       th:title="#{screen.message.modal.add.tooltip.inBasis.include}" aria-hidden="true">
                 </span>
