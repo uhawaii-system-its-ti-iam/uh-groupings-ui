@@ -1,5 +1,6 @@
 <!DOCTYPE HTML>
-<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/thymeleaf-extras-springsecurity6" lang="en">
 <head>
     <base th:href="@{/}" />
     <th:block th:replace="~{header :: copy}"></th:block>
@@ -13,26 +14,30 @@
             <div class='col-xs-offset-1 col-xs-10'>
                 <h1>Error</h1>
 
-                <p th:if="${url}">
-                    <b>Page:</b> <span th:text="${url}">Page URL</span>
-                </p>
-
-                <p th:if="${timestamp}" id='created'>
-                    <b>Occurred:</b> <span th:text="${timestamp}">Timestamp</span>
-                </p>
+                <p>The request could not be completed.</p>
 
                 <p th:if="${status}">
                     <b>Response Status:</b> <span th:text="${status}">status-code</span> <span
                         th:if="${error}" th:text="'('+${error}+')'">error ...</span>
                 </p>
 
-                <p th:if="${message}">
-                    <b>Message:</b> <span th:text="${message}">Message</span>
-                </p>
+                <th:block sec:authorize="hasRole('ADMIN')">
+                    <p th:if="${url}">
+                        <b>Page:</b> <span th:text="${url}">Page URL</span>
+                    </p>
 
-                <p th:if="${path}">
-                    <b>Path:</b> <span th:text="${path}">Path</span>
-                </p>
+                    <p th:if="${timestamp}" id='created'>
+                        <b>Occurred:</b> <span th:text="${timestamp}">Timestamp</span>
+                    </p>
+
+                    <p th:if="${message}">
+                        <b>Message:</b> <span th:text="${message}">Message</span>
+                    </p>
+
+                    <p th:if="${path}">
+                        <b>Path:</b> <span th:text="${path}">Path</span>
+                    </p>
+                </th:block>
             </div>
         </div>
     </div>

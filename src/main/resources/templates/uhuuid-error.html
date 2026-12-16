@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/thymeleaf-extras-springsecurity6" lang="en">
 <head th:replace="~{header :: copy}"></head>
 <body>
 <nav th:replace="~{menubar :: copy}"></nav>
@@ -17,7 +18,7 @@
 
     <a th:href="${logoutUrl}">
         <button class="btn btn-outline-secondary btn-v-align text-nowrap">
-            Logout (<span id="name" th:utext="${loginErrorExceptionMessage}"></span>)
+            Logout <span sec:authorize="hasRole('ADMIN')" th:text="|(${loginErrorExceptionMessage})|"></span>
             <i class="fas fa-sign-out-alt" aria-hidden="true"></i>
         </button>
     </a>
