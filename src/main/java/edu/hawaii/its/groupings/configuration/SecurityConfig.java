@@ -1,6 +1,8 @@
 package edu.hawaii.its.groupings.configuration;
 
 import jakarta.annotation.PostConstruct;
+import jakarta.servlet.DispatcherType;
+import jakarta.servlet.http.HttpServletResponse;
 
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
@@ -11,6 +13,7 @@ import org.apereo.cas.client.validation.Saml11TicketValidator;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.cas.ServiceProperties;
 import org.springframework.security.cas.authentication.CasAssertionAuthenticationToken;
@@ -23,13 +26,21 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.core.userdetails.AuthenticationUserDetailsService;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandlerImpl;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
 import org.springframework.security.web.authentication.logout.LogoutFilter;
 import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.AndRequestMatcher;
+import org.springframework.security.web.util.matcher.AnyRequestMatcher;
+import org.springframework.security.web.util.matcher.DispatcherTypeRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.util.Assert;
 import org.springframework.ws.config.annotation.DelegatingWsConfiguration;
 
@@ -180,9 +191,17 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http, CasAuthenticationFilter casAuthenticationFilter)
             throws Exception {
+        PathPatternRequestMatcher.Builder paths = PathPatternRequestMatcher.withDefaults();
+        RequestMatcher errorPath = paths.matcher("/error");
+        RequestMatcher errorDispatch = new AndRequestMatcher(
+                new DispatcherTypeRequestMatcher(DispatcherType.ERROR), errorPath);
+        RequestMatcher blockedErrorPages = new OrRequestMatcher(errorPath, paths.matcher("/denied"));
+
         http.sessionManagement((session) -> session.sessionFixation().migrateSession());
 
         http.authorizeHttpRequests((auths) -> auths
+                        .requestMatchers(errorDispatch).permitAll()
+                        .requestMatchers(blockedErrorPages).denyAll()
                         .requestMatchers("/").permitAll()
                         .requestMatchers("/announcements/**").permitAll()
                         .requestMatchers("/api/**").hasRole("UH")
@@ -195,7 +214,6 @@ public class SecurityConfig {
                         .requestMatchers("/home").permitAll()
                         .requestMatchers("/about").permitAll()
                         .requestMatchers("/feedback").hasRole("UH")
-                        .requestMatchers("/denied").permitAll()
                         .requestMatchers("/404").permitAll()
                         .requestMatchers("/login").hasRole("UH")
                         .requestMatchers("/admin/**").hasRole("ADMIN")
@@ -203,13 +221,18 @@ public class SecurityConfig {
                         .requestMatchers("/memberships/**").hasRole("UH")
                         .requestMatchers("/modal/apiError").permitAll()
                         .requestMatchers("/uhuuid-error").permitAll()
-                        .requestMatchers("/error").permitAll()
                         .requestMatchers("/testing/**").hasRole("ADMIN")
                         .requestMatchers("/development/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .addFilter(casAuthenticationFilter)
                 .addFilterBefore(logoutFilter(), LogoutFilter.class)
-                .exceptionHandling((exception) -> exception.authenticationEntryPoint(casProcessingFilterEntryPoint()))
+                .exceptionHandling((exception) -> exception
+                        .defaultAuthenticationEntryPointFor(new HttpStatusEntryPoint(HttpStatus.NOT_FOUND), blockedErrorPages)
+                        .defaultAuthenticationEntryPointFor(casProcessingFilterEntryPoint(), AnyRequestMatcher.INSTANCE)
+                        // Setting the status directly avoids an error dispatch for these blocked paths.
+                        .defaultAccessDeniedHandlerFor((request, response, denied) ->
+                                response.setStatus(HttpServletResponse.SC_NOT_FOUND), blockedErrorPages)
+                        .defaultAccessDeniedHandlerFor(new AccessDeniedHandlerImpl(), AnyRequestMatcher.INSTANCE))
                 .addFilterAfter(new CsrfCookieFilter(), BasicAuthenticationFilter.class)
                 .csrf((csrf) -> {
                     CookieCsrfTokenRepository repository = CookieCsrfTokenRepository.withHttpOnlyFalse();
