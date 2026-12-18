@@ -128,37 +128,16 @@ describe("AppService", () => {
         });
     });
 
-    describe("loadDataWithBodyRetry", () => {
-        let endpoint;
-        const response = { key: 1 };
-        const result = "result";
-        const retries = 2;
-
-        beforeEach(() => {
-            endpoint = BASE_URL;
-            dp.loadDataWithBodyRetry(endpoint, response, onSuccess, onError, retries);
-        });
-
-        it("should call onSuccess", () => {
-            httpBackend.expectPOST(encodeURI(endpoint), response).respond(200, 1);
+    [-1, 503].forEach((status) => {
+        it("reports request failure without resending the POST (" + status + ")", () => {
+            httpBackend.expectPOST(BASE_URL, []).respond(status);
+            dp.loadDataWithBody(BASE_URL, [], onSuccess, onError);
             httpBackend.flush();
 
-            expect(onSuccess).toHaveBeenCalledWith(1);
-            expect(onError).not.toHaveBeenCalled();
-        });
-
-        it("should call onError and retry", () => {
-            for (let i = 0; i < retries; i++) {
-                httpBackend.expectPOST(encodeURI(endpoint), response).respond(500);
-            }
-
-            dp.loadDataWithBodyRetry(endpoint, response, onSuccess, onError, 0);
-            httpBackend.flush();
-
-            expect(onSuccess).not.toHaveBeenCalled();
             expect(onError).toHaveBeenCalled();
+            expect(onSuccess).not.toHaveBeenCalled();
+            httpBackend.verifyNoOutstandingRequest();
         });
-
     });
 
     describe("updateData", () => {

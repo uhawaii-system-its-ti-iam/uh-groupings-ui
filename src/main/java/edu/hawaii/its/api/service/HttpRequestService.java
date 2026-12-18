@@ -1,22 +1,34 @@
 package edu.hawaii.its.api.service;
 
+import java.io.IOException;
 import java.net.URI;
 import java.util.List;
 
 import java.nio.charset.StandardCharsets;
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.NestedExceptionUtils;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.client.reactive.ReactorClientHttpConnector;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.reactive.function.client.WebClientRequestException;
 import org.springframework.web.reactive.function.client.WebClient.RequestHeadersSpec;
 import org.springframework.web.util.UriComponentsBuilder;
 import org.springframework.web.util.UriUtils;
 
 import edu.hawaii.its.groupings.service.JwtService;
+import reactor.core.publisher.Mono;
+import reactor.netty.http.client.HttpClient;
 
 @Service("httpRequestService")
 public class HttpRequestService {
+
+    private static final Log logger = LogFactory.getLog(HttpRequestService.class);
 
     private final JwtService jwtService;
     private final String apiBase;
@@ -29,6 +41,7 @@ public class HttpRequestService {
             throw new IllegalArgumentException("Property 'url.api.2.1.base' is required.");
         }
         webClient = WebClient.builder()
+                .clientConnector(new ReactorClientHttpConnector(HttpClient.create().disableRetry(true)))
                 .codecs(codecs -> codecs.defaultCodecs().maxInMemorySize(-1))
                 .build();
     }
@@ -195,6 +208,23 @@ public class HttpRequestService {
                 .map(entity -> ResponseEntity.status(entity.getStatusCode())
                         .contentType(entity.getHeaders().getContentType())
                         .body(entity.getBody()))
+                .doOnNext(entity -> {
+                    if (entity.getStatusCode().value() == 503) {
+                        logger.warn("Groupings API returned HTTP 503");
+                    }
+                })
+                .onErrorResume(failure -> failure instanceof WebClientRequestException || failure instanceof IOException
+                                || NestedExceptionUtils.getMostSpecificCause(failure) instanceof IOException,
+                        failure -> {
+                            Throwable cause = NestedExceptionUtils.getMostSpecificCause(failure);
+                            logger.warn("Connection to Groupings API failed (" +
+                                    cause.getClass().getSimpleName() + ")");
+                            return Mono.just(ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                                    .contentType(MediaType.APPLICATION_JSON)
+                                    .body("""
+                                            {"resultCode":"API_CONNECTION_UNAVAILABLE","message":"The connection to Groupings was interrupted. Check for any changes before trying again."}
+                                            """));
+                        })
                 .block();
     }
 }

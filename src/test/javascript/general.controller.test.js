@@ -197,6 +197,15 @@ describe("GeneralController", () => {
             scope.displayApiErrorModal();
             expect(uibModal.open).toHaveBeenCalled();
         });
+
+        it("shows actionable messages for network errors and HTTP 503", () => {
+            scope.displayApiErrorModal({status: -1});
+            expect(scope.apiErrorMessage).toBe("The connection to Groupings was interrupted. Try again later.");
+            scope.closeApiError();
+
+            scope.displayApiErrorModal({status: 503});
+            expect(scope.apiErrorMessage).toContain("temporarily unavailable");
+        });
     });
 
     describe("closeApiError", () => {

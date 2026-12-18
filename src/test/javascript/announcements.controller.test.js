@@ -135,12 +135,16 @@ describe("AnnouncementsJsController", function () {
 
             scope.init();
 
-            httpBackend.expectGET("announcements").respond(500, {
+            httpBackend.expectGET("announcements").respond(503, {
+                resultCode: "API_CONNECTION_UNAVAILABLE",
                 message: "Unable to retrieve announcements"
             });
             httpBackend.flush();
 
-            expect(scope.displayApiErrorModal).toHaveBeenCalled();
+            expect(scope.displayApiErrorModal).toHaveBeenCalledWith(jasmine.objectContaining({
+                status: 503,
+                data: jasmine.objectContaining({ resultCode: "API_CONNECTION_UNAVAILABLE" })
+            }));
             expect(scope.activeAnnouncements).toEqual([]);
         });
 

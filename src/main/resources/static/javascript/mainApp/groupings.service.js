@@ -57,7 +57,7 @@
                 let params = { pageNumber, pageSize, sortBy, isAscending };
                 let query = this.encodeParameterizedQueryString(params);
                 endpoint = endpoint + query;
-                dataProvider.loadDataWithBodyRetry(endpoint, groupPaths, onSuccess, onError);
+                dataProvider.loadDataWithBody(endpoint, groupPaths, onSuccess, onError);
             },
 
             /**

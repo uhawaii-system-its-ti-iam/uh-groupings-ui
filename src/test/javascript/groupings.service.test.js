@@ -63,10 +63,10 @@ describe("GroupingsService", () => {
             isAscending = true;
         });
 
-        it("should call dataProvider.loadDataWithBodyRetry", () => {
-            spyOn(dp, "loadDataWithBodyRetry");
+        it("should call dataProvider.loadDataWithBody", () => {
+            spyOn(dp, "loadDataWithBody");
             gs.getGrouping(groupingPath, pageNumber, pageSize, sortBy, isAscending, onSuccess, onError);
-            expect(dp.loadDataWithBodyRetry).toHaveBeenCalled();
+            expect(dp.loadDataWithBody).toHaveBeenCalled();
         });
 
         it("should call encodeParameterizedQueryString()", () => {

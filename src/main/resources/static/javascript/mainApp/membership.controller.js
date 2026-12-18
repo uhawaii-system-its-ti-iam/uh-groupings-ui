@@ -42,8 +42,8 @@
                     $scope.pagedItemsMemberships = $scope.objToPageArray($scope.membershipsList, 20);
                     $scope.loadingMemberships = false;
                 },
-                () => {
-                    $scope.displayApiErrorModal();
+                (res) => {
+                    $scope.displayApiErrorModal(res);
                 }
             );
 
@@ -61,8 +61,8 @@
                     $scope.filter($scope.optInList, "pagedItemsOptInList", "currentPageOptIn", $scope.optInQuery, true);
                   $scope.loadingOptIn = false;
                 },
-                () => {
-                    $scope.displayApiErrorModal();
+                (res) => {
+                    $scope.displayApiErrorModal(res);
                 }
             );
         };

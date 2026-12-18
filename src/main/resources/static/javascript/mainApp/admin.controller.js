@@ -232,7 +232,7 @@
                         if (grouping === $scope.selectedOwnedGroupings[$scope.selectedOwnedGroupings.length - 1]) {
                             $scope.removeFromGroupsCallbackOnSuccess(memberToRemove);
                         }
-                    }, () => $scope.displayApiErrorModal());
+                    }, $scope.displayApiErrorModal);
                 }
             );
         };
@@ -604,8 +604,8 @@
 
         $scope.throwException = () => {
             groupingsService.throwException(() => {
-            }, () => {
-                $scope.displayApiErrorModal();
+            }, (res) => {
+                $scope.displayApiErrorModal(res);
             });
         };
     }

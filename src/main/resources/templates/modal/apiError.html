@@ -6,7 +6,8 @@
     </a>
 </div>
 <div class="modal-body" id="modal-body">
-    <p th:text="#{screen.message.modal.access.api.error}"></p>
+    <p ng-if="apiErrorMessage">{{apiErrorMessage}}</p>
+    <p ng-if="!apiErrorMessage" th:text="#{screen.message.modal.access.api.error}"></p>
     <p th:utext="#{screen.message.modal.access.opt.feedback}"></p>
 </div>
 <div class="modal-footer">
