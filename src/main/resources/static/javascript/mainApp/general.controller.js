@@ -52,7 +52,7 @@
             const connectionLost = status === -1 || status === 0
                 || response?.data?.resultCode === "API_CONNECTION_UNAVAILABLE";
             $scope.apiErrorMessage = connectionLost
-                ? "The connection to Groupings was interrupted. Check for any changes before trying again."
+                ? "The connection to Groupings was interrupted. Try again later."
                 : status === 503
                     ? "Groupings is temporarily unavailable. Check for any changes before trying again."
                     : "";
