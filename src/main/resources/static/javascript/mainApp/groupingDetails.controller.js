@@ -192,6 +192,10 @@
         $scope.getGroupingInformation = async () => {
             const load = ++memberLoads;
             loadMembersList = true;
+            // Clear the previous grouping's duplicate owners, which decide whether removing yourself as an owner
+            // keeps you on the page
+            $scope.duplicateOwnerResults = {};
+            $scope.duplicateOwnersCount = 0;
             $scope.groupingBasis = [];
             $scope.pagedItemsBasis = [];
             $scope.groupingInclude = [];
@@ -1585,11 +1589,24 @@
         };
 
         /**
+         * Whether the current user owns the selected grouping through any of its owner-groupings. A direct owner who
+         * is also in an owner-grouping is listed in the duplicate owners with the owner-grouping paths.
+         * @returns {boolean} true if the current user owns the grouping through an owner-grouping
+         */
+        $scope.isOwnerThroughOwnerGrouping = () => {
+            const ownerResult = $scope.duplicateOwnerResults?.[$scope.currentUser.uhUuid];
+            return !_.isEmpty(ownerResult?.paths);
+        };
+
+        /**
          * Handler for successfully removing an owner from a grouping.
          */
         const handleOwnerRemove = () => {
-            // Reload the grouping if you are not removing yourself, or if deleting anyone from the admins page
-            if (!($scope.membersToRemove.includes($scope.currentUser.uhUuid) || $scope.membersToRemove.includes($scope.currentUser.uid)) || !_.isUndefined($scope.adminsList)) {
+            // Reload the grouping if you are not removing yourself, if you still own it through an owner-grouping, or
+            // if deleting anyone from the admins page
+            if (!($scope.membersToRemove.includes($scope.currentUser.uhUuid) || $scope.membersToRemove.includes($scope.currentUser.uid))
+                || $scope.isOwnerThroughOwnerGrouping()
+                || !_.isUndefined($scope.adminsList)) {
                 handleSuccessfulRemove();
             } else {
                 // Removing self from last grouping owned -> redirect to home page and then logout
@@ -1794,13 +1811,14 @@
 
         /**
          * Determine whether a warning message should be displayed when removing yourself from a list.
-         * @returns {boolean} returns true if you are removing yourself from either the owners or admins list, otherwise
-         * returns false
+         * @returns {boolean} returns true if you are removing yourself from the admins list, or from the owners list
+         * when you do not also own the grouping through an owner-grouping, otherwise returns false
          */
         $scope.showWarningRemovingSelf = () => {
             return ($scope.membersToRemove.includes($scope.currentUser.uid)
                     || $scope.membersToRemove.includes($scope.currentUser.uhUuid))
-                    && ($scope.listName === "owners" || $scope.listName === "admins");
+                    && (($scope.listName === "owners" && !$scope.isOwnerThroughOwnerGrouping())
+                        || $scope.listName === "admins");
         };
 
         /**
