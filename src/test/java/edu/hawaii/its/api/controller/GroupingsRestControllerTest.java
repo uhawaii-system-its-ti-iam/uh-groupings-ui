@@ -17,6 +17,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -55,6 +56,7 @@ import edu.hawaii.its.groupings.configuration.Realm;
 import edu.hawaii.its.groupings.configuration.SpringBootWebApplication;
 import edu.hawaii.its.groupings.controller.WithMockUhUser;
 import edu.hawaii.its.groupings.exceptions.ApiServerHandshakeException;
+import edu.hawaii.its.groupings.service.EmailService;
 import edu.hawaii.its.groupings.util.JsonUtil;
 
 @ActiveProfiles("localTest")
@@ -72,6 +74,9 @@ public class GroupingsRestControllerTest {
 
     @MockitoBean
     private HttpRequestService httpRequestService;
+
+    @MockitoBean
+    private EmailService emailService;
 
     @Autowired
     private ApplicationContext applicationContext;
@@ -175,6 +180,27 @@ public class GroupingsRestControllerTest {
 
         verify(httpRequestService, times(1))
                 .makeApiRequest(eq(apiUri), eq(HttpMethod.GET));
+    }
+
+    @Test
+    @WithMockUhUser(uid = "admin")
+    public void allGroupingsPassesThroughApiConnectionUnavailableWithoutSendingEmail() throws Exception {
+        String body = """
+                {"resultCode":"API_CONNECTION_UNAVAILABLE","message":"The connection to Groupings was interrupted."}
+                """;
+        String apiUri = API_2_1_BASE + "/groupings?page=1&size=20";
+        given(httpRequestService.makeApiRequest(apiUri, HttpMethod.GET))
+                .willReturn(ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(body));
+
+        mockMvc.perform(get(REST_CONTROLLER_BASE + "groupings").with(csrf()))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(content().json(body));
+
+        verify(httpRequestService).makeApiRequest(apiUri, HttpMethod.GET);
+        verifyNoInteractions(emailService);
     }
 
     @Test

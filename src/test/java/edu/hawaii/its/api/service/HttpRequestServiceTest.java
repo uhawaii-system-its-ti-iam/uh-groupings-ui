@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
@@ -65,6 +66,21 @@ public class HttpRequestServiceTest {
         assertEquals(HttpStatus.SERVICE_UNAVAILABLE, response.getStatusCode());
         assertEquals(body, response.getBody());
         assertTrue(response.getBody().contains("\"resultCode\":\"BACKEND_UNAVAILABLE\""));
+    }
+
+    @Test
+    public void disconnectedApiReturnsControlled503WithoutRepeatingPost() {
+        AtomicInteger attempts = new AtomicInteger();
+        server.createContext("/write", exchange -> {
+            attempts.incrementAndGet();
+            exchange.close();
+        });
+
+        ResponseEntity<String> response = httpRequestService.makeApiRequest("/write", HttpMethod.POST);
+
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, response.getStatusCode());
+        assertTrue(response.getBody().contains("API_CONNECTION_UNAVAILABLE"));
+        assertEquals(1, attempts.get());
     }
 
     @Test

@@ -260,7 +260,7 @@
                     } else if (res.statusCode === 403) {
                         $scope.displayOwnerErrorModal();
                     } else {
-                        $scope.displayApiErrorModal();
+                        $scope.displayApiErrorModal(res);
                     }
                     loadMembersList = false;
                     resolve("failed");
@@ -325,7 +325,7 @@
                     if (res.statusCode === 403) {
                         $scope.displayOwnerErrorModal();
                     } else {
-                        $scope.displayApiErrorModal();
+                        $scope.displayApiErrorModal(res);
                     }
                     loadMembersList = false;
                     resolve();
@@ -524,7 +524,7 @@
                 }, // close description form when done.
                 (res) => {
                     $scope.resStatus = res.status;
-                    $scope.displayApiErrorModal();
+                    $scope.displayApiErrorModal(res);
                 });
         };
 
@@ -1060,7 +1060,7 @@
             } else if (res.status === 422) { // Unprocessable Content: last direct user owner was removed.
                 $scope.displayDirectOwnerRemoveWarningModal();
             } else {
-                $scope.displayApiErrorModal();
+                $scope.displayApiErrorModal(res);
             }
             clearMemberInput();
         };
@@ -1073,7 +1073,7 @@
         const handleAddApiError = (res) => {
             $scope.waitingForImportResponse = false;
             $scope.resStatus = res.status;
-            $scope.displayApiErrorModal();
+            $scope.displayApiErrorModal(res);
             $scope.isAddingMembers = false;
         };
 

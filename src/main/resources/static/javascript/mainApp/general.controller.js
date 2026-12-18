@@ -47,7 +47,15 @@
         /**
          * Display a modal for errors in loading data from the API.
          */
-        $scope.displayApiErrorModal = () => {
+        $scope.displayApiErrorModal = (response) => {
+            const status = response?.status;
+            const connectionLost = status === -1 || status === 0
+                || response?.data?.resultCode === "API_CONNECTION_UNAVAILABLE";
+            $scope.apiErrorMessage = connectionLost
+                ? "The connection to Groupings was interrupted. Check for any changes before trying again."
+                : status === 503
+                    ? "Groupings is temporarily unavailable. Check for any changes before trying again."
+                    : "";
             $scope.loading = false;
             $scope.apiErrorModalInstance = $uibModal.open({
                 templateUrl: "modal/apiError",

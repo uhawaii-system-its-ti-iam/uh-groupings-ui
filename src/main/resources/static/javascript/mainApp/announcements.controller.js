@@ -23,12 +23,12 @@
                     return;
                 }
                 $scope.activeAnnouncements = res.announcements.map((announcement) => announcement.message);
-            }, () => {
+            }, (response) => {
                 $scope.activeAnnouncements = [];
                 // Do not display the API error modal before the user has authenticated.
                 // The modal can lead to the feedback route, which requires authentication.
                 if ($scope.currentUser?.uid && $scope.currentUser?.uhUuid) {
-                    $scope.displayApiErrorModal();
+                    $scope.displayApiErrorModal(response);
                 }
             });
         };

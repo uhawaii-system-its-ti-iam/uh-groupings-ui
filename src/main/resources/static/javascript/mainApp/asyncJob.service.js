@@ -24,7 +24,7 @@
          * @returns {boolean} true if the poll may be sent again
          */
         const isTransientFailure = (response) =>
-            transientStatuses.includes(response?.status) && !response.data?.resultCode;
+            transientStatuses.includes(response?.status) && (!response.data?.resultCode || response.data.resultCode === "API_CONNECTION_UNAVAILABLE");
 
         /**
          * Polls to getAsyncJobResult API endpoint until the async job has completed with a result. Each poll of a job
