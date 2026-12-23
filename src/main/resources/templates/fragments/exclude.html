@@ -16,7 +16,7 @@
             <div class="col-md-4 py-2">
                 <input placeholder="Filter Members..." type="text" title="Filter Members"
                        ng-model="excludeQuery" class="form-control" aria-label="Filter Members..."
-                       ng-change="filter(groupingExclude, 'pagedItemsExclude', 'currentPageExclude', excludeQuery, true)"/>
+                       ng-change="filter(groupingExclude, 'pagedItemsExclude', 'currentPageExclude', excludeQuery, true);newPage('Exclude')"/>
             </div>
         </div>
 
@@ -40,26 +40,26 @@
                         </i>
                     </th>
                     <th scope="col" role="columnheader"
-                        ng-click="sortBy('groupingExclude', 'pagedItemsExclude', 'name')">
+                        ng-click="sortBy('groupingExclude', 'pagedItemsExclude', 'name');newPage('Exclude')">
                         Name
                         <i class="fa sort-icon"
                            ng-show="columnSort.groupingExclude.property === 'name' || !columnSort.groupingExclude"
                            ng-class="{ reverse: columnSort.groupingExclude.reverse }"></i>
                     </th>
                     <th scope="col" role="columnheader"
-                        ng-click="sortBy('groupingExclude', 'pagedItemsExclude', 'uhUuid')">
+                        ng-click="sortBy('groupingExclude', 'pagedItemsExclude', 'uhUuid');newPage('Exclude')">
                         UH Number
                         <i class="fa sort-icon" ng-show="columnSort.groupingExclude.property === 'uhUuid'"
                            ng-class="{ reverse: columnSort.groupingExclude.reverse }"></i>
                     </th>
                     <th scope="col" role="columnheader"
-                        ng-click="sortBy('groupingExclude', 'pagedItemsExclude', 'uid')">
+                        ng-click="sortBy('groupingExclude', 'pagedItemsExclude', 'uid');newPage('Exclude')">
                         UH Username
                         <i class="fa sort-icon" ng-show="columnSort.groupingExclude.property === 'uid'"
                            ng-class="{ reverse: columnSort.groupingExclude.reverse }"></i>
                     </th>
                     <th scope="col" role="columnheader"
-                        ng-click="sortBy('groupingExclude', 'pagedItemsExclude', 'inBasis')">
+                        ng-click="sortBy('groupingExclude', 'pagedItemsExclude', 'inBasis');newPage('Exclude')">
                         Basis?
                         <i class="fa sort-icon" ng-show="columnSort.groupingExclude.property === 'inBasis'"
                            ng-class="{ reverse: columnSort.groupingExclude.reverse }"></i>
